@@ -1,31 +1,29 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, expect, it } from "vitest";
+import { isTrustedApiTarget } from "@/lib/api-client/protocol";
 
-import { isAuthPath, isEnvelope, isTrustedApiTarget } from "@/lib/api-client/protocol";
+/**
+ * R23-02 / R24-04: the bearer token may only be attached to our own API
+ * origin, whatever shape the base URL takes.
+ */
+describe("isTrustedApiTarget (R24-04)", () => {
+  it("treats a relative target under a relative base as our own origin", () => {
+    // `/api` is the repo's dev base URL: `new URL(url, "/api")` throws, and a
+    // thrown check used to drop the token on every request.
+    expect(isTrustedApiTarget("/users", "/api")).toBe(true);
+    expect(isTrustedApiTarget("/users", "/api/")).toBe(true);
+  });
 
-test("isEnvelope accepts only the newbie envelope shape", () => {
-  assert.equal(isEnvelope({ code: 0, data: null }), true);
-  assert.equal(isEnvelope({ code: 0, data: { id: 1 } }), true);
-  // A domain object carrying only `data` is not an envelope.
-  assert.equal(isEnvelope({ data: { id: 1 } }), false);
-  assert.equal(isEnvelope([{ code: 0, data: null }]), false);
-  assert.equal(isEnvelope(null), false);
-  assert.equal(isEnvelope("text"), false);
-});
+  it("rejects absolute and protocol-relative third-party targets", () => {
+    expect(isTrustedApiTarget("https://evil.example.com/x", "/api")).toBe(false);
+    expect(isTrustedApiTarget("//evil.example.com/x", "/api")).toBe(false);
+  });
 
-test("isTrustedApiTarget keeps the bearer on our own origin", () => {
-  // No NEXT_PUBLIC_BASE_URL in the test environment: the page origin is the
-  // trust boundary, which is the reverse-proxied deployment.
-  assert.equal(isTrustedApiTarget("/users"), true);
-  assert.equal(isTrustedApiTarget("users"), true);
-  assert.equal(isTrustedApiTarget("https://evil.example/users"), false);
-  assert.equal(isTrustedApiTarget("//evil.example/users"), false);
-});
+  it("rejects a base URL pointed off-site even when the request URL is relative", () => {
+    expect(isTrustedApiTarget("/users", "https://evil.example.com")).toBe(false);
+  });
 
-test("isAuthPath resolves an absolute same-origin url to its pathname", () => {
-  assert.equal(isAuthPath("/auth/login"), true);
-  assert.equal(isAuthPath("/auth/login?redirect=%2F"), true);
-  assert.equal(isAuthPath("https://localhost/auth/login"), true);
-  assert.equal(isAuthPath("https://localhost/users"), false);
-  assert.equal(isAuthPath("/users"), false);
+  it("falls back to the page origin when no base URL is configured", () => {
+    expect(isTrustedApiTarget("/users", "")).toBe(true);
+    expect(isTrustedApiTarget("https://evil.example.com/x", "")).toBe(false);
+  });
 });

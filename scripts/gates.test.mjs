@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 
 import { checkLayoutShell, inspectLayout } from "./check-layout-shell.mjs";
 import { checkPageContract, inspectPage } from "./check-page-contract.mjs";
@@ -261,10 +261,10 @@ test("R10 rejects non-kebab-case route segments and allows route syntax", async 
 // Review R1-02/R1-03: framework shell chrome renders tooltips, so the root
 // layout must mount the provider once, and the primitive must only use tokens
 // the framework theme actually defines.
-const repoRoot = new URL("..", import.meta.url);
+const repoRoot = path.resolve(process.cwd());
 
 test("the root layout mounts TooltipProvider around the subtree", async () => {
-  const layout = await readFile(new URL("src/app/layout.tsx", repoRoot), "utf8");
+  const layout = await readFile(path.join(repoRoot, "src/app/layout.tsx"), "utf8");
   assert.match(layout, /<TooltipProvider>[\s\S]*<HostProviders>[\s\S]*<\/HostProviders>[\s\S]*<\/TooltipProvider>/);
 });
 
@@ -272,7 +272,7 @@ test("the root layout mounts TooltipProvider around the subtree", async () => {
 // framework layout mounts them instead of leaving an implicit contract for the
 // host to remember.
 test("the root layout mounts the framework providers", async () => {
-  const layout = await readFile(new URL("src/app/layout.tsx", repoRoot), "utf8");
+  const layout = await readFile(path.join(repoRoot, "src/app/layout.tsx"), "utf8");
   for (const provider of ["ThemeProvider", "ConfirmProvider", "NavigationProgressProvider", "QueryProvider"]) {
     assert.match(layout, new RegExp(`<${provider}[\\s>]`), `${provider} must be mounted in the root layout`);
   }
@@ -286,14 +286,14 @@ test("the root layout mounts the framework providers", async () => {
 // subscriber, so the layout mounts exactly one, inside HostProviders where the
 // host's ApiErrorMessageProvider can reach it.
 test("the root layout mounts exactly one error subscriber inside HostProviders", async () => {
-  const layout = await readFile(new URL("src/app/layout.tsx", repoRoot), "utf8");
+  const layout = await readFile(path.join(repoRoot, "src/app/layout.tsx"), "utf8");
   assert.equal(layout.match(/<ApiErrorToast\b/g)?.length, 1, "exactly one <ApiErrorToast /> may be mounted");
   assert.match(layout, /<HostProviders>[\s\S]*<ApiErrorToast\s*\/>[\s\S]*<\/HostProviders>/);
 });
 
 test("the tooltip primitive uses popover tokens the theme defines", async () => {
-  const tooltip = await readFile(new URL("src/fewbie/ui/tooltip.tsx", repoRoot), "utf8");
-  const css = await readFile(new URL("src/app/globals.css", repoRoot), "utf8");
+  const tooltip = await readFile(path.join(repoRoot, "src/fewbie/ui/tooltip.tsx"), "utf8");
+  const css = await readFile(path.join(repoRoot, "src/app/globals.css"), "utf8");
   for (const token of ["bg-popover", "text-popover-foreground", "fill-popover"]) {
     assert.ok(tooltip.includes(token), `tooltip.tsx must use ${token}`);
   }

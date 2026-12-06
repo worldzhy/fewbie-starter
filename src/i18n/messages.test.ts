@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import path from "node:path";
+import { test } from "vitest";
+
+// Vite serves modules under a virtual root, so `import.meta.url` is not a file
+// path here; the project root is the vitest working directory.
+const MESSAGES_DIR = path.resolve(process.cwd(), "src/i18n/messages");
 
 function loadFrameworkMessages(locale: string): { common: Record<string, string> } {
-  const url = new URL(`./messages/framework.${locale}.json`, import.meta.url);
-  return JSON.parse(readFileSync(url, "utf8")) as { common: Record<string, string> };
+  return JSON.parse(readFileSync(path.join(MESSAGES_DIR, `framework.${locale}.json`), "utf8")) as {
+    common: Record<string, string>;
+  };
 }
 
 function loadHostMessages(locale: string): unknown | undefined {
-  const url = new URL(`./messages/${locale}.json`, import.meta.url);
   try {
-    return JSON.parse(readFileSync(url, "utf8"));
+    return JSON.parse(readFileSync(path.join(MESSAGES_DIR, `${locale}.json`), "utf8"));
   } catch {
     return undefined;
   }

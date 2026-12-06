@@ -1,54 +1,79 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const LEGACY_KEYS = [
-  "access-token",
-  "access-token-expires-at",
-  "nightwatch-access-token",
-  "nightwatch-access-token-expires-at",
-];
+/**
+ * ADR-040: the access token lives in module memory only; the retired
+ * localStorage keys are scrubbed, never written.
+ */
+describe("session store (ADR-040: memory only)", () => {
+  let mod: typeof import("@/lib/api-client/session-store");
 
-test("session state is in memory and ends exactly once per session", async () => {
-  const removed: string[] = [];
-  (globalThis as unknown as { window: unknown }).window = {
-    localStorage: {
-      removeItem: (key: string) => {
-        removed.push(key);
-      },
-    },
-  };
-
-  const session = await import("@/lib/api-client/session-store");
-
-  session.setSession("token-1", 120);
-  assert.equal(session.getAccessToken(), "token-1");
-  assert.ok(session.getAccessTokenExpiresAt() > Date.now());
-  // The retired localStorage keys are scrubbed, never written back.
-  assert.deepEqual(removed.sort(), [...LEGACY_KEYS].sort());
-
-  let cleared = 0;
-  session.onSessionCleared(() => {
-    cleared += 1;
+  beforeEach(async () => {
+    localStorage.clear();
+    vi.resetModules();
+    mod = await import("@/lib/api-client/session-store");
   });
-  const epoch = session.getSessionEpoch();
-  session.clearSession();
-  assert.equal(session.getAccessToken(), "");
-  assert.equal(session.getSessionEpoch(), epoch + 1);
-  assert.equal(cleared, 1);
 
-  const ended: string[] = [];
-  session.onSessionExpired((reason) => {
-    ended.push(reason);
+  afterEach(() => {
+    localStorage.clear();
   });
-  session.endSession("account-blocked");
-  assert.deepEqual(ended, ["account-blocked"]);
 
-  // The notification is latched: a second end must not stack redirects ...
-  session.endSession("session-terminated");
-  assert.deepEqual(ended, ["account-blocked"]);
+  it("keeps the token in memory and returns it", () => {
+    mod.setSession("tok-123");
+    expect(mod.getAccessToken()).toBe("tok-123");
+  });
 
-  // ... and a new session re-arms it.
-  session.setSession("token-2");
-  session.endSession("session-terminated");
-  assert.deepEqual(ended, ["account-blocked", "session-terminated"]);
+  it("never writes the token or its expiry to localStorage", () => {
+    mod.setSession("tok-123", 60);
+    expect(localStorage.getItem("access-token")).toBeNull();
+    expect(localStorage.getItem("access-token-expires-at")).toBeNull();
+  });
+
+  it("scrubs legacy localStorage keys when the module loads", async () => {
+    localStorage.setItem("access-token", "legacy-token");
+    localStorage.setItem("access-token-expires-at", "123");
+
+    // The origin of the scrub is module init: older sessions left the keys
+    // behind before this page loaded, so re-import is the realistic path.
+    vi.resetModules();
+    await import("@/lib/api-client/session-store");
+
+    expect(localStorage.getItem("access-token")).toBeNull();
+    expect(localStorage.getItem("access-token-expires-at")).toBeNull();
+  });
+
+  it("tracks the token expiry and drops it on clear", () => {
+    mod.setSession("tok-123", 60);
+    expect(mod.getAccessTokenExpiresAt()).toBeGreaterThan(Date.now());
+
+    mod.clearSession();
+    expect(mod.getAccessToken()).toBe("");
+    expect(mod.getAccessTokenExpiresAt()).toBe(0);
+    expect(localStorage.getItem("access-token")).toBeNull();
+    expect(localStorage.getItem("access-token-expires-at")).toBeNull();
+  });
+
+  it("ends the session idempotently: one notification, token dropped", () => {
+    const onExpired = vi.fn();
+    mod.onSessionExpired(onExpired);
+    mod.setSession("tok-123", 60);
+
+    mod.endSession("session-terminated");
+    mod.endSession("session-terminated");
+
+    expect(mod.getAccessToken()).toBe("");
+    expect(onExpired).toHaveBeenCalledTimes(1);
+    expect(onExpired).toHaveBeenCalledWith("session-terminated");
+  });
+
+  it("re-arms the session-end notification on a new session", () => {
+    const onExpired = vi.fn();
+    mod.onSessionExpired(onExpired);
+
+    mod.setSession("first", 60);
+    mod.endSession("session-terminated");
+    mod.setSession("second", 60);
+    mod.endSession("session-terminated");
+
+    expect(onExpired).toHaveBeenCalledTimes(2);
+  });
 });

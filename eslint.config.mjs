@@ -24,7 +24,7 @@ const FRAMEWORK_CODE = ["src/fewbie/framework/**/*.{ts,tsx}"];
 // Registry payload is module-first (ADR-070 D1), so both module identity and
 // layer come from the path: `src/fewbie/modules/<module>/<layer>/…`. The
 // lockfile lists every installed file; a host without one has no modules.
-const LOCKFILE = new URL("./fewbie.lock.json", import.meta.url);
+const LOCKFILE = path.resolve(process.cwd(), "fewbie.lock.json");
 const MODULE_PREFIX = "src/fewbie/modules/";
 const MODULE_BOUNDARY_MESSAGE =
   "A registry module may import React, @/fewbie/ui/*, @/lib/utils, @/lib/api-client, its own files and the sibling " +

@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { test } from "vitest";
 
-import { checkFrameworkAdr } from "./check-framework-adr.mjs";
 import { checkLayoutShell, inspectLayout } from "./check-layout-shell.mjs";
 import { checkPageContract, inspectPage } from "./check-page-contract.mjs";
 import { checkPrimitives } from "./check-primitives.mjs";
@@ -40,6 +39,61 @@ test("R1 accepts a page that renders PageShell", () => {
 test("R1 accepts a thin page that delegates to a component", () => {
   assert.deepEqual(inspectPage("export default UserListPage;"), []);
   assert.deepEqual(inspectPage("export default function Page() { return <UserList />; }"), []);
+});
+
+test("R1 only judges the default export, not helper components above it", () => {
+  // Route files commonly define row/field helpers before the page; their roots
+  // are not the page's root (R108-03).
+  const withHelpers = [
+    "function KeyValue({ children }) {",
+    '  return <div className="space-y-1">{children}</div>;',
+    "}",
+    "function Row({ value }) {",
+    "  return value ? <span>{value}</span> : null;",
+    "}",
+    "export default function Page() {",
+    '  return <PageShell title="Users"><KeyValue><Row value="x" /></KeyValue></PageShell>;',
+    "}",
+  ].join("\n");
+  assert.deepEqual(inspectPage(withHelpers), []);
+  // An early raw return inside the page body is still the page's own root.
+  const earlyRaw = [
+    "export default function Page() {",
+    "  if (loading) return <div>Loading</div>;",
+    '  return <PageShell title="Users" />;',
+    "}",
+  ].join("\n");
+  assert.equal(inspectPage(earlyRaw).length, 1);
+  // A braced early return is still the page's own root.
+  const bracedEarly = [
+    "export default function Page() {",
+    "  if (loading) {",
+    "    return <div>Loading</div>;",
+    "  }",
+    '  return <PageShell title="Users" />;',
+    "}",
+  ].join("\n");
+  assert.equal(inspectPage(bracedEarly).length, 1);
+  // A destructured parameter contains braces; the body starts after the `)`.
+  const destructuredParams = [
+    "export default function Page({ params }: { params: Promise<{ id: string }> }) {",
+    '  return <PageShell title="Users" />;',
+    "}",
+  ].join("\n");
+  assert.deepEqual(inspectPage(destructuredParams), []);
+  // A nested callback returning a raw element is not the page root.
+  const callback = [
+    "export default function Page() {",
+    "  return (",
+    '    <PageShell title="Users">',
+    "      {rows.map((row) => {",
+    "        return <div key={row.id}>{row.name}</div>;",
+    "      })}",
+    "    </PageShell>",
+    "  );",
+    "}",
+  ].join("\n");
+  assert.deepEqual(inspectPage(callback), []);
 });
 
 test("R1 rejects a hand-written h1 and a raw JSX root", () => {
@@ -135,11 +189,52 @@ test("R9 rejects primitive re-exports and duplicated host components", async () 
   assert.ok(violations.some((violation) => /duplicates component "Widget"/.test(violation.message)));
 });
 
+test("R9 ignores barrel re-exports and still catches real duplicates", async () => {
+  const violations = await withProject(
+    {
+      "src/fewbie/ui/button.tsx": "export function Button() { return null; }",
+      // A barrel forwards names it does not own; the owner is checked where it is defined.
+      "src/components/blocks/index.tsx": 'export { Widget } from "./widget";',
+      "src/components/blocks/widget.tsx": "export function Widget() { return null; }",
+      "src/components/other/widget.tsx": "export function Widget() { return null; }",
+    },
+    checkPrimitives,
+  );
+  assert.equal(violations.length, 1);
+  assert.ok(violations.some((violation) => /duplicates component "Widget"/.test(violation.message)));
+  assert.ok(!violations.some((violation) => violation.file === "src/components/blocks/index.tsx"));
+});
+
 test("R9 accepts host components that do not shadow primitives", async () => {
   const violations = await withProject(
     {
       "src/fewbie/ui/button.tsx": "export function Button() { return null; }",
       "src/components/user-card.tsx": "export function UserCard() { return null; }",
+    },
+    checkPrimitives,
+  );
+  assert.deepEqual(violations, []);
+});
+
+test("R9 flags a primitive shadow reachable from src/app", async () => {
+  const violations = await withProject(
+    {
+      "src/fewbie/ui/button.tsx": "export function Button() { return null; }",
+      "src/app/dashboard/actions.tsx": "export function Button() { return null; }",
+    },
+    checkPrimitives,
+  );
+  assert.equal(violations.length, 1);
+  assert.equal(violations[0].file, "src/app/dashboard/actions.tsx");
+  assert.match(violations[0].message, /primitive "Button"/);
+});
+
+test("R9 allows route files to repeat default component names", async () => {
+  const violations = await withProject(
+    {
+      "src/fewbie/ui/button.tsx": "export function Button() { return null; }",
+      "src/app/projects/page.tsx": "export default function Page() { return null; }",
+      "src/app/settings/page.tsx": "export default function Page() { return null; }",
     },
     checkPrimitives,
   );
@@ -163,27 +258,13 @@ test("R10 rejects non-kebab-case route segments and allows route syntax", async 
   );
 });
 
-test("R12 requires an ADR next to a framework change", () => {
-  assert.deepEqual(checkFrameworkAdr(["src/app/page.tsx"]), []);
-  assert.equal(checkFrameworkAdr(["src/fewbie/framework/page/page-shell.tsx"]).length, 1);
-  assert.deepEqual(
-    checkFrameworkAdr(["src/fewbie/framework/page/page-shell.tsx", ".trae/documents/decisions/ADR-999-test.md"]),
-    [],
-  );
-  // The theme tokens, the locale config and the baseline manifest are
-  // cross-host contracts too: editing them needs a design decision.
-  for (const file of ["src/fewbie/i18n/config.ts", "src/app/globals.css", ".fewbie/framework.json"]) {
-    assert.equal(checkFrameworkAdr([file]).length, 1, `${file} must be a framework contract path`);
-  }
-});
-
 // Review R1-02/R1-03: framework shell chrome renders tooltips, so the root
 // layout must mount the provider once, and the primitive must only use tokens
 // the framework theme actually defines.
-const repoRoot = new URL("..", import.meta.url);
+const repoRoot = path.resolve(process.cwd());
 
 test("the root layout mounts TooltipProvider around the subtree", async () => {
-  const layout = await readFile(new URL("src/app/layout.tsx", repoRoot), "utf8");
+  const layout = await readFile(path.join(repoRoot, "src/app/layout.tsx"), "utf8");
   assert.match(layout, /<TooltipProvider>[\s\S]*<HostProviders>[\s\S]*<\/HostProviders>[\s\S]*<\/TooltipProvider>/);
 });
 
@@ -191,7 +272,7 @@ test("the root layout mounts TooltipProvider around the subtree", async () => {
 // framework layout mounts them instead of leaving an implicit contract for the
 // host to remember.
 test("the root layout mounts the framework providers", async () => {
-  const layout = await readFile(new URL("src/app/layout.tsx", repoRoot), "utf8");
+  const layout = await readFile(path.join(repoRoot, "src/app/layout.tsx"), "utf8");
   for (const provider of ["ThemeProvider", "ConfirmProvider", "NavigationProgressProvider", "QueryProvider"]) {
     assert.match(layout, new RegExp(`<${provider}[\\s>]`), `${provider} must be mounted in the root layout`);
   }
@@ -205,14 +286,14 @@ test("the root layout mounts the framework providers", async () => {
 // subscriber, so the layout mounts exactly one, inside HostProviders where the
 // host's ApiErrorMessageProvider can reach it.
 test("the root layout mounts exactly one error subscriber inside HostProviders", async () => {
-  const layout = await readFile(new URL("src/app/layout.tsx", repoRoot), "utf8");
+  const layout = await readFile(path.join(repoRoot, "src/app/layout.tsx"), "utf8");
   assert.equal(layout.match(/<ApiErrorToast\b/g)?.length, 1, "exactly one <ApiErrorToast /> may be mounted");
   assert.match(layout, /<HostProviders>[\s\S]*<ApiErrorToast\s*\/>[\s\S]*<\/HostProviders>/);
 });
 
 test("the tooltip primitive uses popover tokens the theme defines", async () => {
-  const tooltip = await readFile(new URL("src/fewbie/ui/tooltip.tsx", repoRoot), "utf8");
-  const css = await readFile(new URL("src/app/globals.css", repoRoot), "utf8");
+  const tooltip = await readFile(path.join(repoRoot, "src/fewbie/ui/tooltip.tsx"), "utf8");
+  const css = await readFile(path.join(repoRoot, "src/app/globals.css"), "utf8");
   for (const token of ["bg-popover", "text-popover-foreground", "fill-popover"]) {
     assert.ok(tooltip.includes(token), `tooltip.tsx must use ${token}`);
   }

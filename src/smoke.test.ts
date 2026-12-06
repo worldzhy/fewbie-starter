@@ -8,12 +8,11 @@
 //   - CLI ownership registry is present so `fewbie template update --check`
 //     has something to validate
 //
-// Uses Node's native test runner + tsx — same stack as newbie-starter. The
-// host repo (nightwatch-frontend) may upgrade to vitest later when it needs
-// JSX transformation for React component tests, but the template only
-// needs file-existence gates.
+// Uses the ecosystem test runner (ADR-081), the same stack every host inherits.
+// File-existence gates only: real feature tests live in the host repo after
+// `fewbie create`.
 
-import { test, describe } from "node:test";
+import { describe, test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 

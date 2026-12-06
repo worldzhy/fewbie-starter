@@ -1,28 +1,20 @@
 import assert from "node:assert/strict";
-import { afterEach, before, mock, test } from "node:test";
+import { afterEach, test, vi } from "vitest";
+
+import { register } from "@/instrumentation";
 
 /**
  * The instrumentation hook is the starter's liveness/health surface: it starts
  * the heartbeat reporter once the Node runtime boots. The SDK is mocked so the
  * test only observes the wiring, and the env keys are restored after each case.
  */
-const calls: Array<{ endpoint: string; token: string }> = [];
+const calls = vi.hoisted(() => [] as Array<{ endpoint: string; token: string }>);
 
-mock.module("@devbie/heartbeat-sdk", {
-  namedExports: {
-    startHeartbeat: (options: { endpoint: string; token: string }) => {
-      calls.push(options);
-    },
+vi.mock("@devbie/heartbeat-sdk", () => ({
+  startHeartbeat: (options: { endpoint: string; token: string }) => {
+    calls.push(options);
   },
-});
-
-type Register = () => Promise<void>;
-let register: Register;
-
-before(async () => {
-  const namespace = (await import("@/instrumentation")) as unknown as { register: Register };
-  register = namespace.register;
-});
+}));
 
 const ENV_KEYS = ["NEXT_RUNTIME", "HEARTBEAT_ENDPOINT", "HEARTBEAT_TOKEN"] as const;
 const saved = new Map(ENV_KEYS.map((key) => [key, process.env[key]]));

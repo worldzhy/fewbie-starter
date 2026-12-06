@@ -1,7 +1,5 @@
-import "./dom";
-
 import assert from "node:assert/strict";
-import { afterEach, describe, test } from "node:test";
+import { afterEach, describe, test } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "algorithm": "sha256",
-  "digest": "a61b14d2d29c7c03e1d978ffa005d4fd51b17b98e61fed886ac130718efcae79",
+  "digest": "57de62549c2a6f7e285543616e5c82e7bdb4b85b5593263c1cd840fd068aab9d",
   "files": {
     "components.json": "f7b99fc19635aa09fb59432ed5c6b6084c57421804fba2544105fe258759f6ee",
     "eslint.config.mjs": "69209f231c6eb9ed065787c16aa1510c7af057f211a8fba8817cbb356d3c3ffe",
@@ -46,6 +46,8 @@
     "src/fewbie/framework/page/pagination-bar.tsx": "537b941f34af7b56314f9514d5cfeecbc9bbbcdac9940eb59453447e73e6fd86",
     "src/fewbie/framework/page/section-tabs.tsx": "7bc6346da0ed7b18ad4a190bc900e643cd2c18d01d96493d4cd3f491fb6b3a40",
     "src/fewbie/framework/providers/query-provider.tsx": "3a7f178c505f9e30133e598c33405b810f5e8ba03168b07550a7cb11687c13a8",
+    "src/fewbie/framework/security/safe-path.test.ts": "110643f6324f37946cf5b22378eb3e6582aaffa9a413500c64a8ce958e5e9d12",
+    "src/fewbie/framework/security/safe-path.ts": "4fc117b80c0f54cdf903cd85a219fb69006ff36e0cb6ffb84e0fd5fe91c65337",
     "src/fewbie/framework/shell/sidebar-chrome.tsx": "290e60320002996929a3781a33ed125f76d558a9a8ecf5f232f1351c8d6b9560",
     "src/fewbie/framework/shell/sidebar-shell.tsx": "e06ef10e76cb39632b62d3c70cfccf688c596e3579e35e38e032973580c0b496",
     "src/fewbie/framework/shell/use-sidebar-collapsed.ts": "6a08902d63664f2c575f243eba5296c124d00ebaf112b03036719af9e86ab4a6",

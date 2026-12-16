@@ -27,7 +27,7 @@ nightwatch-frontend 的基础状态是：固定高度顶栏通栏、内容区通
 ## 决策
 
 1. 在 `src/fewbie/framework/shell/` 新增 `TopbarShell`，拥有顶栏基础状态：
-   - 顶栏 `sticky top-0 z-30 h-14 border-b`，宿主内容作为 `header` 插槽渲染在 `flex h-full items-center justify-between gap-4 px-4 sm:px-6` 内；`headerClassName` 供宿主叠加品牌色 token。
+   - 顶栏 `sticky top-0 z-30 h-14 border-b`，宿主内容作为 `header` 插槽渲染在 `flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8` 内，与内容列共用同一水平内边距；`headerClassName` 供宿主叠加品牌色 token。
    - 内容列 `main` 为 `min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8`，**不设画布宽度上限、不居中**，使顶栏与内容区左边缘一致；`min-w-0` 沿用 ADR-016 的宽表格约束。
    - 采用 sticky 而非 fixed：顶栏占据文档流，内容区不需要 `mt-14` 补偿，偏移量不会出现第二处来源。
 2. `TopbarShell` 通过 `ShellInsetProvider` 声明“本层已提供内容内边距”。`PageShell` 读取该上下文：外层已提供时不再追加 `px-6 pb-8`，`inset` 属性在此时不产生第二层内边距。`SidebarShell` 的 `main` 没有内边距，不声明归属，页面继续由 `PageShell` 补内边距，行为不变。

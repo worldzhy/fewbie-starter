@@ -160,6 +160,25 @@ test("R5 rejects a hand-written fixed sidebar frame", () => {
   assert.equal(inspectLayout(`${rebuilt}\n// TODO: render <SidebarShell />`).length, 1);
 });
 
+test("R5 rejects a hand-written topbar frame", () => {
+  const rebuilt = '<header className="fixed inset-x-0 top-0 z-30 h-14 border-b" />';
+  assert.equal(inspectLayout(rebuilt).length, 1);
+  // Rendering the shell satisfies the rule ...
+  assert.deepEqual(inspectLayout(`${rebuilt}\nreturn <TopbarShell header={null} />;`), []);
+  // ... but importing or naming it does not (R83-16).
+  assert.equal(
+    inspectLayout(`${rebuilt}\nimport { TopbarShell } from "@/fewbie/framework/shell/topbar-shell";`).length,
+    1,
+  );
+  assert.equal(inspectLayout(`${rebuilt}\n// TODO: render <TopbarShell />`).length, 1);
+});
+
+test("R5 rejects a nested layout that caps the content column", () => {
+  const capped = '<main className="mx-auto w-full max-w-4xl px-6 py-8">{children}</main>';
+  assert.equal(inspectLayout(capped).length, 1);
+  assert.deepEqual(inspectLayout('<main className="min-w-0 flex-1 px-6">{children}</main>'), []);
+});
+
 test("R5 leaves the framework root layout alone", async () => {
   const violations = await withProject(
     {

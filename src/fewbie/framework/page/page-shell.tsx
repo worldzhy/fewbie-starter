@@ -3,6 +3,7 @@
 import React, { createContext, useContext } from "react";
 import { cn } from "@/lib/utils";
 
+import { useShellOwnsInset } from "../shell/shell-inset";
 import PageHeader from "./page-header";
 
 const PageShellHeaderActionsContext = createContext<React.ReactNode>(null);
@@ -24,8 +25,9 @@ interface PageShellProps {
   width?: "default" | "wide" | "full";
   /**
    * Which layer owns the content inset. `platform` means the page sits
-   * directly under the platform shell and PageShell supplies the inset;
-   * `none` means an enclosing layout already owns it.
+   * directly under the platform shell and PageShell supplies the inset unless
+   * that shell already does (`TopbarShell`, ADR-020); `none` means an enclosing
+   * layout already owns it.
    */
   inset?: "platform" | "none";
   // Optional PageHeader content; the header renders only when `title` is given.
@@ -60,8 +62,10 @@ const PageShell: React.FC<PageShellProps> = ({
   children,
 }) => {
   const layoutActions = useContext(PageShellHeaderActionsContext);
+  const shellOwnsInset = useShellOwnsInset();
   // Both reasons for an inset may hold at once; the padding is declared once.
-  const ownsInset = inset === "platform" || width !== "full";
+  // A shell that already pads the column (`TopbarShell`) owns it outright.
+  const ownsInset = !shellOwnsInset && (inset === "platform" || width !== "full");
   const mergedActions =
     layoutActions || actions ? (
       <>

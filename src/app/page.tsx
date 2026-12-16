@@ -37,7 +37,7 @@ export default function Home() {
   const t = useTranslations("home");
 
   return (
-    <PageShell width="default" title={t("title")} subtitle={t("description")}>
+    <PageShell title={t("title")} subtitle={t("description")}>
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-start gap-4">
           <p className="max-w-xl text-sm leading-6 text-muted-foreground">{t("editHint")}</p>

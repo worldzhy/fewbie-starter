@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 /**
- * R5: account-level layouts use SidebarShell instead of rebuilding the sidebar.
+ * R5: platform-level layouts reuse the framework shells instead of rebuilding
+ * the frame, and never own the content width.
  *
- * The two historical layouts (project and AWS account) were the same skeleton
- * copied twice. This check flags a nested `layout.tsx` that hand-writes the
- * fixed sidebar frame (`fixed bottom-0 left-0`, or the old `project-sidebar`
- * class) without rendering SidebarShell. The root `src/app/layout.tsx` is
- * framework-owned and excluded.
+ * Three historical drifts are checked on every nested `layout.tsx`:
+ * - a hand-written fixed sidebar frame (`fixed bottom-0 left-0`, or the old
+ *   `project-sidebar` class) instead of rendering `SidebarShell`;
+ * - a hand-written topbar frame (`fixed inset-x-0 top-0`, or a sticky `h-14`
+ *   bar) instead of rendering `TopbarShell`;
+ * - a `<main>` that caps the content column (`max-w-*`): width belongs to the
+ *   platform shell, and a second cap shifts the content away from the bar.
+ *
+ * The root `src/app/layout.tsx` is framework-owned and excluded.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -16,9 +21,12 @@ import { listFiles, pathExists } from "./lib/walk.mjs";
 
 const RAW_SIDEBAR_FRAME = /fixed\s+bottom-0\s+left-0/;
 const LEGACY_SIDEBAR_CLASS = /project-sidebar/;
-// Importing (or naming in a comment) the shell is not rendering it: only a JSX
+const RAW_TOPBAR_FRAME = /fixed\s+inset-x-0\s+top-0|sticky\s+top-0[^"']*\bh-14\b/;
+const CAPPED_MAIN = /<main\b[^>]*\bmax-w-/;
+// Importing (or naming in a comment) a shell is not rendering it: only a JSX
 // element owns the frame (R83-16).
 const SIDEBAR_RENDER = /<SidebarShell\b/;
+const TOPBAR_RENDER = /<TopbarShell\b/;
 const COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const IMPORT_STATEMENT = /^[ \t]*import\s+[\s\S]*?from\s+["'][^"']+["'];?[ \t]*$/gm;
 
@@ -33,11 +41,18 @@ function stripImports(source) {
 /** Messages for one layout source; empty means the layout satisfies R5. */
 export function inspectLayout(source) {
   const code = stripImports(stripComments(source));
-  const rebuildsFrame = RAW_SIDEBAR_FRAME.test(code) || LEGACY_SIDEBAR_CLASS.test(code);
-  if (rebuildsFrame && !SIDEBAR_RENDER.test(code)) {
-    return ["account-level layouts must render SidebarShell instead of hand-writing the fixed sidebar frame"];
+  const messages = [];
+  const rebuildsSidebar = RAW_SIDEBAR_FRAME.test(code) || LEGACY_SIDEBAR_CLASS.test(code);
+  if (rebuildsSidebar && !SIDEBAR_RENDER.test(code)) {
+    messages.push("account-level layouts must render SidebarShell instead of hand-writing the fixed sidebar frame");
   }
-  return [];
+  if (RAW_TOPBAR_FRAME.test(code) && !TOPBAR_RENDER.test(code)) {
+    messages.push("platform layouts must render TopbarShell instead of hand-writing the topbar frame");
+  }
+  if (CAPPED_MAIN.test(code)) {
+    messages.push("nested layouts must not cap the content column; the platform shell owns the width");
+  }
+  return messages;
 }
 
 /** Scan nested `layout.tsx` files for a hand-written sidebar frame. */

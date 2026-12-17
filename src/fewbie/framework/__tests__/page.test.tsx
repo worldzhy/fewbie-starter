@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import PageHeader from "../page/page-header";
 import PageShell, { PageShellActions } from "../page/page-shell";
 import { PaginationBar } from "../page/pagination-bar";
+import { TopbarShell } from "../shell/topbar-shell";
 
 afterEach(cleanup);
 
@@ -61,6 +62,21 @@ describe("PageShell", () => {
     const { container } = render(<PageShell width="default">{"content"}</PageShell>);
     const root = container.firstElementChild as HTMLElement;
     assert.ok(root.className.includes("max-w-6xl"));
+  });
+
+  test("supplies the inset when no shell does", () => {
+    const { container } = render(<PageShell>{"content"}</PageShell>);
+    assert.ok((container.firstElementChild as HTMLElement).className.includes("px-6"));
+  });
+
+  test("leaves the inset to a shell that already owns it", () => {
+    const { container } = render(
+      <TopbarShell header={<span>{"Brand"}</span>}>
+        <PageShell title="Overview">{"content"}</PageShell>
+      </TopbarShell>,
+    );
+    const page = container.querySelector("main")?.firstElementChild as HTMLElement;
+    assert.ok(!page.className.includes("px-6"));
   });
 });
 

@@ -15,7 +15,8 @@ export type SectionTabItem = {
 /**
  * Shared route-based section navigation. Each item is its own URL so browser
  * history and deeplinking keep working; the active tab is derived from the
- * current pathname (exact match or a nested child route).
+ * current pathname (exact match or a nested child route). The component owns
+ * the gap to the content below (ADR-023), so callers pass no spacing.
  */
 export default function SectionTabs({
   items,
@@ -50,7 +51,7 @@ export default function SectionTabs({
         }
         navigate(href);
       }}
-      className={cn(className)}
+      className={cn("mb-4", className)}
     >
       <TabsList aria-label={ariaLabel}>
         {items.map((item) => (

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "algorithm": "sha256",
-  "digest": "f4df4a2057abc4de761dbe92568b1580668a83bf45916614b2869a1c21e9d056",
+  "digest": "0b1d867643a50a32beb6adc62be1356c9b4e636f20f5fdcc90390a5109d01208",
   "files": {
     "components.json": "f7b99fc19635aa09fb59432ed5c6b6084c57421804fba2544105fe258759f6ee",
     "eslint.config.mjs": "69209f231c6eb9ed065787c16aa1510c7af057f211a8fba8817cbb356d3c3ffe",
@@ -22,7 +22,7 @@
     "src/fewbie/framework/__tests__/instrumentation.test.ts": "5cb392e74ffac83d8105c9cbc0d925f7c752ffe5d68b62816e59d163eb446118",
     "src/fewbie/framework/__tests__/page.test.tsx": "7bef551bc43ed033722a2bed5590a467c8b304eb3a500b160832e23fff970ae5",
     "src/fewbie/framework/__tests__/states.test.tsx": "f8d8eae51299d8c3227345e3c41059bb153e03ea4991a9831cdb72adf3340027",
-    "src/fewbie/framework/__tests__/topbar-chrome.test.tsx": "b2b6db1ed4d7bd1576044c5a1d2040c204c068e3694ffd76b325f9bab725cdd0",
+    "src/fewbie/framework/__tests__/topbar-chrome.test.tsx": "3069151c243f63f2865305b3281542801cb65e48feb2fceb7db1358257e0a7cd",
     "src/fewbie/framework/api-client/client.test.ts": "97ec193269ca808393d8067948e44ea08192c0343b376488ac41a6f125895925",
     "src/fewbie/framework/api-client/failure.test.ts": "a931021730dcf61760ba2c102e63989f63bcd93986f6e7e2d713dae682c51051",
     "src/fewbie/framework/api-client/protocol.test.ts": "80e75472430ad1018931216f2def393dafe4078e314d2eb68f388ddd83e24593",
@@ -52,7 +52,7 @@
     "src/fewbie/framework/shell/shell-inset.tsx": "7768a2e07d827127f351a65d4b34db65db9d7757ef6171d7dc0f955b654ac170",
     "src/fewbie/framework/shell/sidebar-chrome.tsx": "290e60320002996929a3781a33ed125f76d558a9a8ecf5f232f1351c8d6b9560",
     "src/fewbie/framework/shell/sidebar-shell.tsx": "e06ef10e76cb39632b62d3c70cfccf688c596e3579e35e38e032973580c0b496",
-    "src/fewbie/framework/shell/topbar-chrome.tsx": "cf73928b12f38f8c53613830397e21ecf53d070ab9df8f2de0eb0a82b45d5c0d",
+    "src/fewbie/framework/shell/topbar-chrome.tsx": "bdff04515b77134ae6dd0be4dac7d741573dc62e31c6d3abf6be739eb61fd369",
     "src/fewbie/framework/shell/topbar-shell.tsx": "28ed7933238d1a0cb258e611f55cab9b67e0c89de4cdb13355a84f6695b7dfc1",
     "src/fewbie/framework/shell/use-sidebar-collapsed.ts": "6a08902d63664f2c575f243eba5296c124d00ebaf112b03036719af9e86ab4a6",
     "src/fewbie/framework/states/empty-state.tsx": "98950697dd20c4eaa81503fbc8ee889a9753f74d6b4f2640dc3c8541192ecbf2",

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "algorithm": "sha256",
-  "digest": "0b1d867643a50a32beb6adc62be1356c9b4e636f20f5fdcc90390a5109d01208",
+  "digest": "dc72b729da4b87f7fd143d7fc465adaff9b604ef58cde625a2602ada71301f27",
   "files": {
     "components.json": "f7b99fc19635aa09fb59432ed5c6b6084c57421804fba2544105fe258759f6ee",
     "eslint.config.mjs": "69209f231c6eb9ed065787c16aa1510c7af057f211a8fba8817cbb356d3c3ffe",
@@ -45,7 +45,7 @@
     "src/fewbie/framework/page/page-header.tsx": "291a7a23ea1c4a2266eb42c648711016afeb4b70c323169299cae66e91f680e8",
     "src/fewbie/framework/page/page-shell.tsx": "623d968cdab8c484b3577207962204a9e5d196c1ca6facc6bc8cd73f66cafcf5",
     "src/fewbie/framework/page/pagination-bar.tsx": "537b941f34af7b56314f9514d5cfeecbc9bbbcdac9940eb59453447e73e6fd86",
-    "src/fewbie/framework/page/section-tabs.tsx": "7bc6346da0ed7b18ad4a190bc900e643cd2c18d01d96493d4cd3f491fb6b3a40",
+    "src/fewbie/framework/page/section-tabs.tsx": "6eabc2e80e5badcab43dc4d52bad501a735ca36fa9be904850c963668a1ab456",
     "src/fewbie/framework/providers/query-provider.tsx": "3a7f178c505f9e30133e598c33405b810f5e8ba03168b07550a7cb11687c13a8",
     "src/fewbie/framework/security/safe-path.test.ts": "110643f6324f37946cf5b22378eb3e6582aaffa9a413500c64a8ce958e5e9d12",
     "src/fewbie/framework/security/safe-path.ts": "4fc117b80c0f54cdf903cd85a219fb69006ff36e0cb6ffb84e0fd5fe91c65337",

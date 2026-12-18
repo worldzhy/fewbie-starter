@@ -197,7 +197,9 @@ function TopbarNavEntry({ item, showLabels }: { item: TopbarNavItem; showLabels:
     <Button
       asChild={Boolean(item.href)}
       variant="ghost"
-      size={showLabels ? "sm" : "icon"}
+      // A labelled entry pairs the 16px icon with the default tier's 14px text;
+      // the sm tier expects 14px icons and reads mismatched beside them.
+      size={showLabels ? "default" : "icon"}
       className={cn("text-muted-foreground", item.active && ACTIVE_CLASS)}
       aria-label={showLabels ? undefined : item.label}
       aria-current={item.active ? "page" : undefined}

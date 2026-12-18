@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockAdapter from "axios-mock-adapter";
 import { AUTH_FAILURE_CODES } from "@/lib/api-client/failure";
+import { BASE_URL, REFRESH_PATH } from "@/lib/api-client/protocol";
+
+/**
+ * The exchange composes its URL from the host base path, so the mock has to
+ * target the composed URL: a host that sets NEXT_PUBLIC_BASE_URL in the test
+ * process environment would otherwise let a real request through.
+ */
+const REFRESH_URL = `${BASE_URL}${REFRESH_PATH}`;
 
 /**
  * The refresh exchange and the request gate: cold-start bootstrap, single
@@ -32,7 +40,7 @@ describe("refresh exchange", () => {
 
   describe("bootstrapSession (ADR-040)", () => {
     it("exchanges the httpOnly refresh cookie for a token on a cold start", async () => {
-      axiosMock.onPost("/auth/refresh-session").reply(200, {
+      axiosMock.onPost(REFRESH_URL).reply(200, {
         code: 0,
         data: { token: "boot-token", tokenExpiresInSeconds: 600 },
       });
@@ -45,44 +53,44 @@ describe("refresh exchange", () => {
       store.setSession("already-token");
 
       await expect(refresh.bootstrapSession()).resolves.toEqual({ status: "authenticated", token: "already-token" });
-      expect(axiosMock.history.post.filter((r) => r.url === "/auth/refresh-session")).toHaveLength(0);
+      expect(axiosMock.history.post.filter((r) => r.url === REFRESH_URL)).toHaveLength(0);
     });
 
     it("reports anonymous when the refresh credential is dead", async () => {
       // A 2xx without a token means the cookie is gone; a 401 would trigger
       // the retry delay path instead.
-      axiosMock.onPost("/auth/refresh-session").reply(200, { code: 0, data: {} });
+      axiosMock.onPost(REFRESH_URL).reply(200, { code: 0, data: {} });
 
       await expect(refresh.bootstrapSession()).resolves.toEqual({ status: "anonymous" });
       expect(store.getAccessToken()).toBe("");
     });
 
     it("resolves an anonymous 401 cold start in one round trip (no retry)", async () => {
-      axiosMock.onPost("/auth/refresh-session").reply(401, {
+      axiosMock.onPost(REFRESH_URL).reply(401, {
         code: AUTH_FAILURE_CODES.Session_RefreshRejected,
       });
 
       await expect(refresh.bootstrapSession()).resolves.toEqual({ status: "anonymous" });
       // No other tab could have rotated the cookie for a first load, so the
       // probe must not sleep through the cross-tab retry delay.
-      expect(axiosMock.history.post.filter((r) => r.url === "/auth/refresh-session")).toHaveLength(1);
+      expect(axiosMock.history.post.filter((r) => r.url === REFRESH_URL)).toHaveLength(1);
     });
 
     it("retries once and reports unavailable while the backend stays unreachable (R22-05)", async () => {
-      axiosMock.onPost("/auth/refresh-session").networkError();
+      axiosMock.onPost(REFRESH_URL).networkError();
 
       await expect(refresh.bootstrapSession()).resolves.toEqual({ status: "unavailable" });
       // One attempt plus the single retry: an offline cold start must not be
       // turned into a logout, and must not wait indefinitely either.
-      expect(axiosMock.history.post.filter((r) => r.url === "/auth/refresh-session")).toHaveLength(2);
+      expect(axiosMock.history.post.filter((r) => r.url === REFRESH_URL)).toHaveLength(2);
       expect(store.getAccessToken()).toBe("");
     });
 
     it("recovers from a momentary network drop on the retry", async () => {
       axiosMock
-        .onPost("/auth/refresh-session")
+        .onPost(REFRESH_URL)
         .networkErrorOnce()
-        .onPost("/auth/refresh-session")
+        .onPost(REFRESH_URL)
         .reply(200, { code: 0, data: { token: "recovered-token", tokenExpiresInSeconds: 600 } });
 
       await expect(refresh.bootstrapSession()).resolves.toEqual({
@@ -96,9 +104,9 @@ describe("refresh exchange", () => {
       // 400 rather than 401: both are definitive, and 400 skips the cross-tab
       // retry delay inside the refresh exchange.
       axiosMock
-        .onPost("/auth/refresh-session")
+        .onPost(REFRESH_URL)
         .networkErrorOnce()
-        .onPost("/auth/refresh-session")
+        .onPost(REFRESH_URL)
         .reply(400, { code: 400, error: { message: "no refresh token" } });
 
       await expect(refresh.bootstrapSession()).resolves.toEqual({ status: "anonymous" });
@@ -106,7 +114,7 @@ describe("refresh exchange", () => {
     });
 
     it("reports a dead refresh credential as a blocked account on a cold start", async () => {
-      axiosMock.onPost("/auth/refresh-session").reply(403, { code: AUTH_FAILURE_CODES.Account_Disabled });
+      axiosMock.onPost(REFRESH_URL).reply(403, { code: AUTH_FAILURE_CODES.Account_Disabled });
 
       await expect(refresh.bootstrapSession()).resolves.toEqual({ status: "blocked" });
     });
@@ -116,7 +124,7 @@ describe("refresh exchange", () => {
     it("concurrent callers share one round-trip", async () => {
       store.setSession("stale-token", 3600);
 
-      axiosMock.onPost("/auth/refresh-session").replyOnce(200, {
+      axiosMock.onPost(REFRESH_URL).replyOnce(200, {
         code: 0,
         data: { token: "t1", tokenExpiresInSeconds: 3600 },
       });
@@ -125,18 +133,18 @@ describe("refresh exchange", () => {
 
       expect(first).toMatchObject({ token: "t1", sessionOver: false });
       expect(second).toMatchObject({ token: "t1", sessionOver: false });
-      expect(axiosMock.history.post.filter((r) => r.url === "/auth/refresh-session")).toHaveLength(1);
+      expect(axiosMock.history.post.filter((r) => r.url === REFRESH_URL)).toHaveLength(1);
       expect(store.getAccessToken()).toBe("t1");
     });
   });
 
   describe("ensureFreshToken (ADR-050 request gate)", () => {
-    const refreshCalls = () => axiosMock.history.post.filter((r) => r.url === "/auth/refresh-session").length;
+    const refreshCalls = () => axiosMock.history.post.filter((r) => r.url === REFRESH_URL).length;
 
     it("renews a token that is inside the expiry margin", async () => {
       // 30s of remaining life is inside the 60s margin.
       store.setSession("stale-token", 30);
-      axiosMock.onPost("/auth/refresh-session").reply(200, {
+      axiosMock.onPost(REFRESH_URL).reply(200, {
         code: 0,
         data: { token: "fresh-token", tokenExpiresInSeconds: 600 },
       });
@@ -162,7 +170,7 @@ describe("refresh exchange", () => {
 
     it("returns the stale token without refreshing again during the failure cooldown", async () => {
       store.setSession("stale-token", 30);
-      axiosMock.onPost("/auth/refresh-session").networkError();
+      axiosMock.onPost(REFRESH_URL).networkError();
 
       // First call pays one failed attempt and hands the old token back so the
       // request still leaves (decision 5 / decision 7).
@@ -177,7 +185,7 @@ describe("refresh exchange", () => {
       store.setSession("stale-token", 30);
       const onExpired = vi.fn();
       store.onSessionExpired(onExpired);
-      axiosMock.onPost("/auth/refresh-session").reply(400, { code: 400, error: { message: "no refresh token" } });
+      axiosMock.onPost(REFRESH_URL).reply(400, { code: 400, error: { message: "no refresh token" } });
 
       await expect(refresh.ensureFreshToken()).resolves.toBe("");
       expect(onExpired).toHaveBeenCalledWith("session-terminated");
@@ -188,9 +196,9 @@ describe("refresh exchange", () => {
       try {
         store.setSession("stale-token", 30);
         axiosMock
-          .onPost("/auth/refresh-session")
+          .onPost(REFRESH_URL)
           .networkErrorOnce()
-          .onPost("/auth/refresh-session")
+          .onPost(REFRESH_URL)
           .reply(200, { code: 0, data: { token: "repaired-token", tokenExpiresInSeconds: 600 } });
 
         // The request leaves immediately with the token it already had.
@@ -209,7 +217,7 @@ describe("refresh exchange", () => {
       vi.useFakeTimers();
       try {
         store.setSession("stale-token", 30);
-        axiosMock.onPost("/auth/refresh-session").networkError();
+        axiosMock.onPost(REFRESH_URL).networkError();
 
         await expect(refresh.ensureFreshToken()).resolves.toBe("stale-token");
         const attempts = refreshCalls();
@@ -230,9 +238,9 @@ describe("refresh exchange", () => {
       try {
         store.setSession("stale-token", 30);
         axiosMock
-          .onPost("/auth/refresh-session")
+          .onPost(REFRESH_URL)
           .networkErrorOnce()
-          .onPost("/auth/refresh-session")
+          .onPost(REFRESH_URL)
           .reply(200, { code: 0, data: { token: "passive-token", tokenExpiresInSeconds: 600 } });
 
         await expect(refresh.ensureFreshToken()).resolves.toBe("stale-token");
@@ -253,9 +261,9 @@ describe("refresh exchange", () => {
         const onExpired = vi.fn();
         store.onSessionExpired(onExpired);
         axiosMock
-          .onPost("/auth/refresh-session")
+          .onPost(REFRESH_URL)
           .networkErrorOnce()
-          .onPost("/auth/refresh-session")
+          .onPost(REFRESH_URL)
           .reply(401, { code: AUTH_FAILURE_CODES.Session_RefreshRejected });
 
         await expect(refresh.ensureFreshToken()).resolves.toBe("stale-token");

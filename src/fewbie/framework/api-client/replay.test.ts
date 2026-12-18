@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import MockAdapter from "axios-mock-adapter";
 import { AUTH_FAILURE_CODES } from "@/lib/api-client/failure";
+import { BASE_URL, REFRESH_PATH } from "@/lib/api-client/protocol";
+
+/**
+ * The exchange composes its URL from the host base path, so the mock has to
+ * target the composed URL: a host that sets NEXT_PUBLIC_BASE_URL in the test
+ * process environment would otherwise let a real request through.
+ */
+const REFRESH_URL = `${BASE_URL}${REFRESH_PATH}`;
 
 /**
  * R23-06: the raw-fetch transports (SSE) apply the same 401 policy as the
@@ -31,12 +39,12 @@ describe("replayOnUnauthorized (R23-06)", () => {
 
     await expect(replay.replayOnUnauthorized(response, replayFn)).resolves.toBe(response);
     expect(replayFn).not.toHaveBeenCalled();
-    expect(axiosMock.history.post.filter((r) => r.url === "/auth/refresh-session")).toHaveLength(0);
+    expect(axiosMock.history.post.filter((r) => r.url === REFRESH_URL)).toHaveLength(0);
   });
 
   it("refreshes an expired access token and replays with the renewed token", async () => {
     store.setSession("expired-token");
-    axiosMock.onPost("/auth/refresh-session").reply(200, {
+    axiosMock.onPost(REFRESH_URL).reply(200, {
       code: 0,
       data: { token: "fresh-token", tokenExpiresInSeconds: 3600 },
     });
@@ -53,7 +61,7 @@ describe("replayOnUnauthorized (R23-06)", () => {
     store.setSession("expired-token");
     const onExpired = vi.fn();
     store.onSessionExpired(onExpired);
-    axiosMock.onPost("/auth/refresh-session").reply(200, { code: 0, data: {} });
+    axiosMock.onPost(REFRESH_URL).reply(200, { code: 0, data: {} });
     const original = new Response(JSON.stringify({ code: 1103 }), { status: 401 });
     const replayFn = vi.fn();
 
@@ -68,7 +76,7 @@ describe("replayOnUnauthorized (R23-06)", () => {
     store.setSession("expired-token");
     const onExpired = vi.fn();
     store.onSessionExpired(onExpired);
-    axiosMock.onPost("/auth/refresh-session").networkError();
+    axiosMock.onPost(REFRESH_URL).networkError();
     const original = new Response(JSON.stringify({ code: 1103 }), { status: 401 });
     const replayFn = vi.fn();
 
@@ -87,7 +95,7 @@ describe("replayOnUnauthorized (R23-06)", () => {
 
     await expect(replay.replayOnUnauthorized(revoked, replayFn)).resolves.toBe(revoked);
     expect(replayFn).not.toHaveBeenCalled();
-    expect(axiosMock.history.post.filter((r) => r.url === "/auth/refresh-session")).toHaveLength(0);
+    expect(axiosMock.history.post.filter((r) => r.url === REFRESH_URL)).toHaveLength(0);
     expect(store.getAccessToken()).toBe("");
     expect(onExpired).toHaveBeenCalledWith("session-terminated");
   });

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "algorithm": "sha256",
-  "digest": "8f9b70f64caeb24deb29c23bc95affa0c45bd565847399dc39ffdb9d70609d40",
+  "digest": "51d4490fecb14ad7fc45dc0b1a98c88266962efba710cc6692dbd2f4e26b4ced",
   "files": {
     "components.json": "f7b99fc19635aa09fb59432ed5c6b6084c57421804fba2544105fe258759f6ee",
     "eslint.config.mjs": "69209f231c6eb9ed065787c16aa1510c7af057f211a8fba8817cbb356d3c3ffe",
@@ -23,11 +23,11 @@
     "src/fewbie/framework/__tests__/page.test.tsx": "7bef551bc43ed033722a2bed5590a467c8b304eb3a500b160832e23fff970ae5",
     "src/fewbie/framework/__tests__/states.test.tsx": "f8d8eae51299d8c3227345e3c41059bb153e03ea4991a9831cdb72adf3340027",
     "src/fewbie/framework/__tests__/topbar-chrome.test.tsx": "3069151c243f63f2865305b3281542801cb65e48feb2fceb7db1358257e0a7cd",
-    "src/fewbie/framework/api-client/client.test.ts": "97ec193269ca808393d8067948e44ea08192c0343b376488ac41a6f125895925",
+    "src/fewbie/framework/api-client/client.test.ts": "92cf73f35456707128be04a18c9dbf4e9ad88960f2d83969c5bc9e59b147dd08",
     "src/fewbie/framework/api-client/failure.test.ts": "a931021730dcf61760ba2c102e63989f63bcd93986f6e7e2d713dae682c51051",
     "src/fewbie/framework/api-client/protocol.test.ts": "80e75472430ad1018931216f2def393dafe4078e314d2eb68f388ddd83e24593",
-    "src/fewbie/framework/api-client/refresh-exchange.test.ts": "ebb6ffb5a5d24fbb01f9316ff564a2ea35074c68af5a9bb7cf3c1329a501df6e",
-    "src/fewbie/framework/api-client/replay.test.ts": "6b3d02dc32a59461166d523cde7079aae80ef5150c0e3acee273a79533a6f774",
+    "src/fewbie/framework/api-client/refresh-exchange.test.ts": "cce00fdd4a568f1beb48c7d01f3f55df30401def4bf9f9e03bd57d870bad5f47",
+    "src/fewbie/framework/api-client/replay.test.ts": "622b1fcd8241c0cd2a83b1c4064cba6db6d3b07cf8fae7ab6f9f488a999a4d00",
     "src/fewbie/framework/api-client/session-store.test.ts": "628e0ba822558b840b1f8110c53318838709d7f96526ffef515c634878c84e9d",
     "src/fewbie/framework/chart/chart-palette.ts": "84d6f91f37a14b404e65e53c92f52f28f2ca32bfcba188674454d2f85830d4e8",
     "src/fewbie/framework/chart/chart-theme.ts": "e93dcce075e3182b789c5f4c7125df1c80877cecbb77063e95a6034f32fc95c7",

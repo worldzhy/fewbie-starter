@@ -2,6 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AxiosInstance } from "axios";
 import MockAdapter from "axios-mock-adapter";
 import { AUTH_FAILURE_CODES } from "@/lib/api-client/failure";
+import { BASE_URL, REFRESH_PATH } from "@/lib/api-client/protocol";
+
+/**
+ * The exchange composes its URL from the host base path, so the mock has to
+ * target the composed URL: a host that sets NEXT_PUBLIC_BASE_URL in the test
+ * process environment would otherwise let a real request through.
+ */
+const REFRESH_URL = `${BASE_URL}${REFRESH_PATH}`;
 
 /**
  * The axios transport contract:
@@ -60,7 +68,7 @@ describe("api-client transport", () => {
       // ADR-040 decision 2: a request fired before the session exchange settles
       // must not leave without a token — a token-less 401 is terminal under
       // ADR-048, so the race would end a healthy session.
-      axiosMock.onPost("/auth/refresh-session").reply(200, {
+      axiosMock.onPost(REFRESH_URL).reply(200, {
         code: 0,
         data: { token: "cold-start-token", tokenExpiresInSeconds: 600 },
       });
@@ -77,15 +85,15 @@ describe("api-client transport", () => {
 
       await mod.apiClient.post("/auth/login-by-password", { account: "a", password: "b" });
 
-      expect(
-        [...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === "/auth/refresh-session"),
-      ).toHaveLength(0);
+      expect([...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === REFRESH_URL)).toHaveLength(
+        0,
+      );
     });
 
     it("omits Authorization when the cold-start exchange finds no session", async () => {
       // A 2xx without a token means the refresh cookie is gone: the request
       // still goes out (read-only or login-page surfaces) but unauthenticated.
-      axiosMock.onPost("/auth/refresh-session").reply(200, { code: 0, data: {} });
+      axiosMock.onPost(REFRESH_URL).reply(200, { code: 0, data: {} });
       mock.onGet("/resource").reply(200, { code: 0, data: { ok: true } });
 
       await mod.apiClient.get("/resource");
@@ -119,7 +127,7 @@ describe("api-client transport", () => {
         .onGet("/resource")
         .reply(200, { code: 0, data: { ok: true } });
 
-      axiosMock.onPost("/auth/refresh-session").reply(200, {
+      axiosMock.onPost(REFRESH_URL).reply(200, {
         code: 0,
         data: { token: "fresh-token", tokenExpiresInSeconds: 3600 },
       });
@@ -142,7 +150,7 @@ describe("api-client transport", () => {
       mod.onSessionExpired(onExpired);
 
       mock.onGet("/resource").reply(401, { code: 1103, error: { message: "Access token expired" } });
-      axiosMock.onPost("/auth/refresh-session").reply(200, { code: 0, data: {} });
+      axiosMock.onPost(REFRESH_URL).reply(200, { code: 0, data: {} });
 
       await expect(mod.apiClient.get("/resource")).rejects.toMatchObject({ status: 401 });
 
@@ -160,9 +168,9 @@ describe("api-client transport", () => {
       await expect(mod.apiClient.post("/auth/login")).rejects.toMatchObject({ status: 401 });
 
       // No refresh call was issued, and the session was left untouched.
-      expect(
-        [...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === "/auth/refresh-session"),
-      ).toHaveLength(0);
+      expect([...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === REFRESH_URL)).toHaveLength(
+        0,
+      );
       expect(mod.getAccessToken()).toBe("some-token");
       expect(onExpired).not.toHaveBeenCalled();
     });
@@ -176,7 +184,7 @@ describe("api-client transport", () => {
 
       // Every call to /resource returns 401, even with the renewed token.
       mock.onGet("/resource").reply(401, { code: 1103, error: { message: "Access token expired" } });
-      axiosMock.onPost("/auth/refresh-session").reply(200, {
+      axiosMock.onPost(REFRESH_URL).reply(200, {
         code: 0,
         data: { token: "fresh-token", tokenExpiresInSeconds: 3600 },
       });
@@ -198,7 +206,7 @@ describe("api-client transport", () => {
 
       mock.onGet("/resource").reply(401, { code: 1103, error: { message: "Access token expired" } });
       // Offline/timeout/5xx is not a dead refresh cookie.
-      axiosMock.onPost("/auth/refresh-session").networkError();
+      axiosMock.onPost(REFRESH_URL).networkError();
 
       await expect(mod.apiClient.get("/resource")).rejects.toMatchObject({ status: 401 });
 
@@ -216,7 +224,7 @@ describe("api-client transport", () => {
       mod.onError(onFailure);
 
       mock.onGet("/resource").reply(401, { code: 1103, error: { message: "Access token expired" } });
-      axiosMock.onPost("/auth/refresh-session").reply(200, { code: 0, data: {} });
+      axiosMock.onPost(REFRESH_URL).reply(200, { code: 0, data: {} });
 
       await expect(mod.apiClient.get("/resource")).rejects.toMatchObject({ status: 401 });
 
@@ -232,7 +240,7 @@ describe("api-client transport", () => {
 
       // A request racing a logout drains the refresh cookie and ends the session.
       mock.onGet("/resource").reply(401, { code: 1103, error: { message: "Access token expired" } });
-      axiosMock.onPost("/auth/refresh-session").reply(200, { code: 0, data: {} });
+      axiosMock.onPost(REFRESH_URL).reply(200, { code: 0, data: {} });
       await expect(mod.apiClient.get("/resource")).rejects.toMatchObject({ status: 401 });
 
       // The user is now on the login page and submits wrong credentials.
@@ -265,7 +273,7 @@ describe("api-client transport", () => {
         .replyOnce(401, { code: 1103, error: { message: "Access token expired" } })
         .onGet("/resource")
         .reply(200, { code: 0, data: { ok: true } });
-      axiosMock.onPost("/auth/refresh-session").reply(200, {
+      axiosMock.onPost(REFRESH_URL).reply(200, {
         code: 0,
         data: { token: "fresh-token", tokenExpiresInSeconds: 3600 },
       });
@@ -394,7 +402,7 @@ describe("api-client transport", () => {
   describe("ADR-048 classification in the response chain", () => {
     it("refreshes only an expired access token", async () => {
       mod.setSession("expired-token");
-      axiosMock.onPost("/auth/refresh-session").reply(200, {
+      axiosMock.onPost(REFRESH_URL).reply(200, {
         code: 0,
         data: { token: "fresh-token", tokenExpiresInSeconds: 3600 },
       });
@@ -419,9 +427,9 @@ describe("api-client transport", () => {
         status: 401,
         kind: "session-terminated",
       });
-      expect(
-        [...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === "/auth/refresh-session"),
-      ).toHaveLength(0);
+      expect([...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === REFRESH_URL)).toHaveLength(
+        0,
+      );
       expect(mod.getAccessToken()).toBe("");
       expect(onExpired).toHaveBeenCalledWith("session-terminated");
     });
@@ -437,9 +445,9 @@ describe("api-client transport", () => {
         status: 401,
         kind: "session-terminated",
       });
-      expect(
-        [...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === "/auth/refresh-session"),
-      ).toHaveLength(0);
+      expect([...axiosMock.history.get, ...axiosMock.history.post].filter((r) => r.url === REFRESH_URL)).toHaveLength(
+        0,
+      );
       expect(onExpired).toHaveBeenCalledWith("session-terminated");
     });
 

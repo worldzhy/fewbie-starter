@@ -1,7 +1,5 @@
-// ---------------------------------------------------------------------------
 // Session state: the in-memory token, its expiry, and the single session-end
 // path (ADR-040, ADR-048 §4, ADR-050 decisions 10–11).
-// ---------------------------------------------------------------------------
 
 import type { SessionEndReason } from "./failure";
 

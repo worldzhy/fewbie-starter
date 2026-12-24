@@ -1,11 +1,9 @@
-// ---------------------------------------------------------------------------
 // Refresh exchange: the one place that turns the httpOnly refresh cookie into
 // a usable access token (ADR-040, ADR-049, ADR-050 decisions 4–9).
 //
 // Transport-agnostic on purpose: it uses axios for the exchange only, never
 // the configured `api` instance, so the raw-fetch transports can depend on it
 // without pulling in the client's interceptors.
-// ---------------------------------------------------------------------------
 
 import axios from "axios";
 

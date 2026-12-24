@@ -1,9 +1,7 @@
-// ---------------------------------------------------------------------------
 // Auth failure classification (devbie ADR-048 §3–§4)
 //
 // A leaf module: the code table, the kind union, the mapping and the
 // normalized error. No transport, no state.
-// ---------------------------------------------------------------------------
 
 /**
  * Wire codes of the auth failure contract (devbie ADR-048 §3). They are

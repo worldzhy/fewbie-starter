@@ -1,10 +1,8 @@
-// ---------------------------------------------------------------------------
 // 401 handling for non-axios transports (raw fetch for SSE streams).
 //
 // The axios interceptor cannot see these responses, so this helper replays the
 // same judgement — only an expired access token refreshes, then replay once —
 // without importing the axios client.
-// ---------------------------------------------------------------------------
 
 import { type ApiEnvelope } from "./protocol";
 import { classifyFailure, isRefreshable, type SessionFailureKind } from "./failure";

@@ -1,16 +1,6 @@
-// Smoke test: the template baseline imports cleanly.
-//
-// The template ships zero business logic — real feature tests live in the
-// host repo after `fewbie create`. What we gate here is the skeleton itself:
-//   - Next.js app shell files exist at expected locations
-//   - Core shadcn/ui primitives resolve
-//   - Tailwind v4 config is well-formed
-//   - CLI ownership registry is present so `fewbie template update --check`
-//     has something to validate
-//
-// Uses the ecosystem test runner (ADR-081), the same stack every host inherits.
-// File-existence gates only: real feature tests live in the host repo after
-// `fewbie create`.
+// Baseline gate on the skeleton, not on business logic: app shell files, core
+// shadcn/ui primitives, Tailwind v4 config and the CLI ownership registry must
+// all be present. Uses the ecosystem test runner (ADR-081).
 
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";

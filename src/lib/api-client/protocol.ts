@@ -1,14 +1,10 @@
-// ---------------------------------------------------------------------------
 // Wire protocol: constants and shapes shared by every transport.
 //
 // This module is a leaf: no state, no imports. Keeping it separate is what
 // lets the refresh exchange and the raw-fetch replay helper stay free of the
 // axios client (ADR-050 decision 13).
-// ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
 // Project-specific configuration — edit these for your backend contract.
-// ---------------------------------------------------------------------------
 
 /** Base URL of the API; same-origin by default. */
 export const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? "";
@@ -63,9 +59,7 @@ export const BOOTSTRAP_RETRY_DELAY_MS = 400;
  */
 export const GATED_RETRY_DELAYS_MS = [2_000, 4_000] as const;
 
-// ---------------------------------------------------------------------------
 // Response envelope (newbie backend contract)
-// ---------------------------------------------------------------------------
 
 /**
  * Standard JSON envelope: success is `{ code: 0, error: null, data }` and
@@ -87,9 +81,7 @@ export function isEnvelope(body: unknown): body is ApiEnvelope {
   return "code" in record && "data" in record;
 }
 
-// ---------------------------------------------------------------------------
 // Trusted origin guard (the bearer token never leaves our own origin)
-// ---------------------------------------------------------------------------
 
 /**
  * Absolute URL: either scheme-qualified (`https://host/...`) or protocol-relative

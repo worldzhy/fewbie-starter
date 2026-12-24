@@ -1,10 +1,8 @@
-// ---------------------------------------------------------------------------
 // The axios transport: instance, interceptors and the typed convenience API.
 //
 // This is the only file that knows axios beyond the refresh exchange. The
 // request gate (`ensureFreshToken`), the session end (`endSession`) and the
 // failure channel all live elsewhere, so this file only wires them together.
-// ---------------------------------------------------------------------------
 
 import axios, { type AxiosRequestConfig, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 
@@ -149,9 +147,7 @@ function isUnauthorized(error: unknown): boolean {
   return axios.isAxiosError(error) && error.response?.status === 401;
 }
 
-// ---------------------------------------------------------------------------
 // Typed convenience methods — resolve to the unwrapped response body.
-// ---------------------------------------------------------------------------
 
 export const apiClient = {
   get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {

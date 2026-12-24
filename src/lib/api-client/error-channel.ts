@@ -1,7 +1,5 @@
-// ---------------------------------------------------------------------------
 // The single failure channel: every failed request reaches `onError` exactly
 // once, and failures raised before a subscriber exists are not lost.
-// ---------------------------------------------------------------------------
 
 import type { ApiError } from "./failure";
 

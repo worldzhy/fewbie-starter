@@ -25,13 +25,9 @@ interface CurrentAccount {
 }
 
 /**
- * Reference page for the data mechanism (devbie ADR-079).
- *
- * It is the shape every host page follows: a client component, one `useQuery`
- * through the framework api-client (so the token gate, the silent refresh and
- * the error channel all apply), a domain query key, and the shared
- * loading/empty/error states. Replace the endpoint and the rendered fields with
- * your own domain; keep the shape.
+ * Reference page for the data mechanism (devbie ADR-079): a client component
+ * reading through the framework api-client with a domain query key and the
+ * shared loading/empty/error states. Swap the endpoint and fields, keep the shape.
  */
 export default function Home() {
   const t = useTranslations("home");

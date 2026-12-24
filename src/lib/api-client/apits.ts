@@ -1,11 +1,9 @@
-// ---------------------------------------------------------------------------
 // apits adapter: the single-argument surface consumed by the functions
 // `npm run apits` generates — request.get<Req, Res>(url, { params, ...extra }).
 //
 // It is generated-code plumbing and identical in every host, so it lives with
 // the client it wraps (devbie ADR-080 D2). Hosts keep only their own session
 // wiring (e.g. the login redirect on session expiry) next to a re-export.
-// ---------------------------------------------------------------------------
 
 import type { AxiosRequestConfig } from "axios";
 

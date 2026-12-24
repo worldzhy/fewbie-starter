@@ -105,10 +105,8 @@ function SheetDescription({ className, ...props }: React.ComponentProps<typeof S
 
 export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetHeader, SheetFooter, SheetTitle, SheetDescription };
 
-// ---------------------------------------------------------------------------
 // SheetPanel — a compound component for the standard right-side sheet layout
 // Unified flex-col header/content/footer split + scrollable content area + width variants
-// ---------------------------------------------------------------------------
 
 type SheetPanelVariant = "default" | "md" | "large" | "full";
 

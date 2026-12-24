@@ -4,13 +4,10 @@ import { test, vi } from "vitest";
 import requestConfig from "../fewbie/i18n/config";
 
 /**
- * The request config reads the locale cookie through `next/headers` and is
- * registered through `next-intl/server`; both are mocked so the callback runs
- * without a Next request scope. The cookie value stays mutable per test.
- *
- * This is a host integration test: it asserts the host message namespace loads
- * alongside the framework one, so it lives outside the framework-owned
- * `src/fewbie/i18n/` surface (ADR-070 D3).
+ * Host integration test: asserts the host message namespace loads alongside the
+ * framework one, which is why it lives outside the framework-owned
+ * `src/fewbie/i18n/` surface (ADR-070 D3). `next/headers` and `next-intl/server`
+ * are mocked so the callback runs without a Next request scope.
  */
 const cookies = vi.hoisted(() => ({
   locale: undefined as string | undefined,

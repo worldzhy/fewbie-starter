@@ -211,6 +211,35 @@ test("R7 rejects literal JSX copy", async () => {
   assert.ok(errors(messages, "react/jsx-no-literals").length >= 1);
 });
 
+test("R7 rejects literal copy in JSX attributes and allows technical values", async () => {
+  const copy = await lintFixture({
+    "src/app/page.tsx": 'export function Page() { return <button title="View evidence" aria-label="Close dialog" />; }',
+  });
+  assert.ok(errors(copy, "r7/no-copy-attributes").length >= 2);
+
+  const expression = await lintFixture({
+    "src/app/page.tsx": 'export function Page() { return <button title={"Saved"} />; }',
+  });
+  assert.ok(errors(expression, "r7/no-copy-attributes").length >= 1);
+
+  const technical = await lintFixture({
+    "src/app/page.tsx":
+      'export function Page() { return <input placeholder="https://example.com/health" aria-label="—" />; }',
+  });
+  assert.deepEqual(errors(technical, "r7/no-copy-attributes"), []);
+
+  const tokens = await lintFixture({
+    "src/app/page.tsx":
+      'export function Page() { return <div><span title="trace_id" /><span title="critical" /><span title="Asia/Shanghai" /><span title="us-east-1, eu-west-1" /></div>; }',
+  });
+  assert.deepEqual(errors(tokens, "r7/no-copy-attributes"), []);
+
+  const tests = await lintFixture({
+    "src/app/page.test.tsx": 'export function Page() { return <button title="Saved" />; }',
+  });
+  assert.deepEqual(errors(tests, "r7/no-copy-attributes"), []);
+});
+
 test("R11 rejects an inline query-key literal", async () => {
   const messages = await lintFixture({
     "src/components/user/list.ts":

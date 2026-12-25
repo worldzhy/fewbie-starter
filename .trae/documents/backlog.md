@@ -14,4 +14,4 @@ Unfinished engineering tasks. Completed items are deleted (git history is the ar
 
 ## R110-10 属性字符串门禁（2026-12-25 入账，来自 nightwatch-frontend）
 
-- [ ] `react/jsx-no-literals` 只传 `allowedStrings`，插件仅在 `noStrings: true` 时检查 JSX 属性字符串——`aria-label="…"`、`title="…"`、`placeholder="…"` 等硬编码文案可绕过 R7 门禁。需在模板 `eslint.config.mjs` 打开属性检查（评估 `noStrings: true` 对模板与宿主现有代码的告警面，必要时先清理或加白名单），再经 `fewbie template update` 下发各宿主。
+（已关闭：`noStrings: true` 评估为模板 171 条告警、绝大多数是 `className`/`variant`/`href` 等非文案属性，不可全局启用；改为模板 `eslint.config.mjs` 的本地规则 `r7/no-copy-attributes`——只查 `title`/`subtitle`/`placeholder`/`alt`/`label`/`description`/`retryLabel`/`aria-*` 等文案属性，放行 URL、ARN、路径、单 token、逗号 token 与时区等技术值，测试夹具豁免；`scripts/eslint-rules.test.mjs` 补 5 组断言，基线已重生成，经 `template update` 下发宿主。）

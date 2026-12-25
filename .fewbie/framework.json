@@ -1,7 +1,7 @@
 {
   "version": 1,
   "algorithm": "sha256",
-  "digest": "9c9f557a0ba790d3f2c8fba3b6d4ff5daf354a0808f6a7385824b2ed4fc4b248",
+  "digest": "c1c153b1277491642eacd56f3f114665b8390443629f66e14260a9462681d8ea",
   "files": {
     "components.json": "f7b99fc19635aa09fb59432ed5c6b6084c57421804fba2544105fe258759f6ee",
     "eslint.config.mjs": "69209f231c6eb9ed065787c16aa1510c7af057f211a8fba8817cbb356d3c3ffe",
@@ -19,7 +19,7 @@
     "src/app/layout.tsx": "d068b995ec8838e88321bc9178792abce14a2d2d811439c9b9932323a8995a55",
     "src/fewbie/framework/__tests__/api-error-toast.test.tsx": "b1d689117a0a4c68ee9e1bbbad010ae420c41841f876b9c98fae1b8909600c8c",
     "src/fewbie/framework/__tests__/feedback.test.tsx": "8f40195a21591de2be9071bf593eea41fc3d425079c4e20fe28d6b8bcdf13cbf",
-    "src/fewbie/framework/__tests__/instrumentation.test.ts": "5cb392e74ffac83d8105c9cbc0d925f7c752ffe5d68b62816e59d163eb446118",
+    "src/fewbie/framework/__tests__/instrumentation.test.ts": "6278b26daabbe4302abec5d345b8b3f062dd08d26a7e2a73f724ba5596a97d0f",
     "src/fewbie/framework/__tests__/page.test.tsx": "7bef551bc43ed033722a2bed5590a467c8b304eb3a500b160832e23fff970ae5",
     "src/fewbie/framework/__tests__/states.test.tsx": "f8d8eae51299d8c3227345e3c41059bb153e03ea4991a9831cdb72adf3340027",
     "src/fewbie/framework/__tests__/topbar-chrome.test.tsx": "3069151c243f63f2865305b3281542801cb65e48feb2fceb7db1358257e0a7cd",
@@ -91,7 +91,7 @@
     "src/fewbie/ui/tooltip.tsx": "7ec6bc88d7886bc1cac82203ef293be98b564d97dee3f2b0e460c66e19fb1078",
     "src/i18n/messages/framework.en.json": "244f4756f60ad155358ae871b4c0ea918fc49b3d78058c9970fa0111872bd37b",
     "src/i18n/messages/framework.zh.json": "b103d5512bfff38d112e6c6db2fba8d27c11d3026ac60f80b27ad4e4bf95e07f",
-    "src/instrumentation.ts": "d87c6428cd8a6335b0ddd1bfb9ff302af543c18fe370aab799d7b94f47bb8134",
+    "src/instrumentation.ts": "e17840704fe0b6f19229c7b98ac1c9a7cf381cd183ea1069e0730f40bc07c871",
     "src/lib/api-client/apits.ts": "ca35461ec508b1d934447c4b2477aaf140b358f7a748c98b8f4630a69a7696c3",
     "src/lib/api-client/client.ts": "2abc99aa513912a13e662387d643c3168cd58c702110c204882622a301cc6d74",
     "src/lib/api-client/error-channel.ts": "c797f12c6ddee5fc226e9bcabb5fc8961a86190a8eb45af8cbeb16a0568a50fd",

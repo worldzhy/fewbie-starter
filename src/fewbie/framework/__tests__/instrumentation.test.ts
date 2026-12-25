@@ -16,7 +16,13 @@ vi.mock("@devbie/heartbeat-sdk", () => ({
   },
 }));
 
-const ENV_KEYS = ["NEXT_RUNTIME", "HEARTBEAT_ENDPOINT", "HEARTBEAT_TOKEN"] as const;
+const ENV_KEYS = [
+  "NEXT_RUNTIME",
+  "HEARTBEAT_ENDPOINT",
+  "HEARTBEAT_TOKEN",
+  "NW_HEARTBEAT_ENDPOINT",
+  "NW_HEARTBEAT_TOKEN",
+] as const;
 const saved = new Map(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 afterEach(() => {
@@ -66,4 +72,16 @@ test("does nothing without a token", async () => {
   await register();
 
   assert.equal(calls.length, 0);
+});
+
+test("prefers the env-group NW_ keys over the legacy names (ADR-108)", async () => {
+  process.env.NEXT_RUNTIME = "nodejs";
+  process.env.HEARTBEAT_ENDPOINT = "https://legacy.example/report";
+  process.env.HEARTBEAT_TOKEN = "legacy-token";
+  process.env.NW_HEARTBEAT_ENDPOINT = "https://group.example/report";
+  process.env.NW_HEARTBEAT_TOKEN = "group-token";
+
+  await register();
+
+  assert.deepEqual(calls, [{ endpoint: "https://group.example/report", token: "group-token" }]);
 });

@@ -158,6 +158,65 @@ const LOADING_BRANCH = /(?:isLoading|loading|isPending|isFetching|isSubmitting|i
 // scopes so the two R7 rule sets cannot drift.
 const R7_ALLOWED_STRINGS = ["·", "—", "–", "/", ":"];
 
+// R7 attribute half: `react/jsx-no-literals` only checks JSX attributes when
+// `noStrings: true`, which also flags className/variant/href values. This small
+// rule looks only at copy-bearing attributes and lets technical values (URLs,
+// ARNs, paths, single tokens, comma-separated tokens, timezones) through.
+const R7_COPY_ATTRIBUTES = new Set([
+  "title",
+  "subtitle",
+  "placeholder",
+  "alt",
+  "label",
+  "description",
+  "retryLabel",
+  "aria-label",
+  "aria-description",
+  "aria-placeholder",
+  "aria-valuetext",
+  "aria-roledescription",
+]);
+const R7_TECHNICAL_VALUE =
+  /^(?:https?:\/\/|arn:|[a-z0-9_.-]+(?:\s*,\s*[a-z0-9_.-]+)*$|[A-Z][a-z]+\/[A-Z][a-z]+$|\/[a-z0-9_./-]*$)/;
+const R7_ATTRIBUTE_PLUGIN = {
+  rules: {
+    "no-copy-attributes": {
+      meta: {
+        type: "problem",
+        docs: { description: "R7: display copy in JSX attributes lives in the host i18n message files." },
+        messages: {
+          literal:
+            "JSX attribute '{{name}}' uses a hard-coded string; move the copy into the host i18n message files (R7).",
+        },
+        schema: [],
+      },
+      create(context) {
+        return {
+          JSXAttribute(node) {
+            const name = node.name?.type === "JSXIdentifier" ? node.name.name : null;
+            if (!name || !R7_COPY_ATTRIBUTES.has(name)) return;
+            const value = node.value;
+            if (!value) return;
+            const literal =
+              value.type === "Literal" && typeof value.value === "string"
+                ? value
+                : value.type === "JSXExpressionContainer" &&
+                    value.expression.type === "Literal" &&
+                    typeof value.expression.value === "string"
+                  ? value.expression
+                  : null;
+            if (!literal) return;
+            const text = literal.value;
+            if (!/[A-Za-z]{2,}/.test(text)) return;
+            if (R7_TECHNICAL_VALUE.test(text)) return;
+            context.report({ node: value, messageId: "literal", data: { name } });
+          },
+        };
+      },
+    },
+  },
+};
+
 const PALETTE_MESSAGE =
   "Use a semantic token (bg-primary, text-muted-foreground, ...) or chart-palette instead of a raw Tailwind palette class (R3).";
 
@@ -204,6 +263,9 @@ export function createFrameworkLintConfig(installed = []) {
   const modules = installed.map(normalizeModule);
   const moduleFiles = installedModuleFiles(modules);
   return [
+    {
+      plugins: { r7: R7_ATTRIBUTE_PLUGIN },
+    },
     {
       files: HOST_CODE,
       ignores: moduleFiles,
@@ -296,6 +358,14 @@ export function createFrameworkLintConfig(installed = []) {
       rules: {
         "no-restricted-syntax": ["error", ...PALETTE_SYNTAX, ...STYLE_COLOR_SYNTAX, ...OFF_SCALE_SYNTAX],
         "react/jsx-no-literals": ["error", { allowedStrings: R7_ALLOWED_STRINGS }],
+      },
+    },
+    {
+      // R7 attributes: test fixtures legitimately render literal copy.
+      files: [...HOST_CODE, ...FRAMEWORK_CODE],
+      ignores: [...moduleFiles, "**/*.test.{ts,tsx}", "**/__tests__/**"],
+      rules: {
+        "r7/no-copy-attributes": "error",
       },
     },
     ...moduleBoundaryConfig(modules),
@@ -476,6 +546,7 @@ function moduleBoundaryConfig(installed) {
       ],
       // R7: a module has no i18n of its own; copy arrives through labels.
       "react/jsx-no-literals": ["error", { allowedStrings: R7_ALLOWED_STRINGS }],
+      "r7/no-copy-attributes": "error",
     },
   }));
 }
